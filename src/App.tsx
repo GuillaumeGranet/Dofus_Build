@@ -10,6 +10,8 @@ import { SpellSet, forgetSpellSets, loadSpellSet } from "./spells";
 import { onDataChanged, readDataFile } from "./dataStore";
 import { runDataUpdate } from "./dataUpdate";
 import DataUpdateBadge from "./components/DataUpdateBadge";
+import AppUpdateToast from "./components/AppUpdateToast";
+import { checkAppUpdate } from "./appUpdate";
 
 type Page = "calcul" | "fiche";
 
@@ -37,6 +39,7 @@ export default function App() {
   // Mise à jour des données au lancement, en arrière-plan (dans l'application seulement)
   useEffect(() => {
     void runDataUpdate();
+    void checkAppUpdate(); // nouvelle version de l'app (app compilée seulement)
   }, []);
 
   // Équipements : gros fichier, lu après l'affichage (fichier de données, plus compilé avec le code).
@@ -128,7 +131,10 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <DataUpdateBadge />
+      <div className="toast-stack">
+        <AppUpdateToast />
+        <DataUpdateBadge />
+      </div>
       {/* En-tête compact sur une ligne : titre à gauche, perso et onglets à droite. */}
       <header className="topbar">
         <div className="brand">

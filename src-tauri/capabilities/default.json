@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Droits de la fenêtre principale : fonctions de base, mise à jour de l'app et redémarrage après installation.",
+  "windows": ["main"],
+  "permissions": ["core:default", "updater:default", "process:default"]
+}

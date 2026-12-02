@@ -1,0 +1,57 @@
+# Publication d'une nouvelle version de Dofus Build.
+#
+# Déclenchement : pousser un tag de version, ex.
+#   git tag v0.2.0
+#   git push origin v0.2.0
+# (la version du tag doit être celle de src-tauri/tauri.conf.json, de package.json et de src-tauri/Cargo.toml)
+#
+# Le job compile l'installateur Windows (NSIS), le signe avec la clé de mise à jour (secrets du dépôt) et crée une
+# release en brouillon avec l'installateur, sa signature et latest.json. Une fois le brouillon publié sur GitHub,
+# les apps installées proposent la mise à jour au lancement.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write # créer la release et y déposer les fichiers
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Compilation, signature et release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Dofus Build v__VERSION__
+          releaseBody: "Télécharge l'installateur (setup.exe) ci-dessous. Les versions déjà installées se mettent à jour toutes seules au lancement."
+          releaseDraft: true
+          prerelease: false
+          updaterJsonPreferNsis: true
