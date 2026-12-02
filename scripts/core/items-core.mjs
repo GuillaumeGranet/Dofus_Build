@@ -147,7 +147,10 @@ export function createItemConverter({ api, characteristics, runeWeights = {} }) 
   async function convertSet(set) {
     const bonuses = [];
     for (const tier of set.effects ?? []) bonuses.push(await convertEffects(tier));
-    return { id: set.id, name: set.name?.fr ?? `Panoplie ${set.id}`, items: set.items ?? [], bonuses };
+    // L'API donne la fiche complète de chaque objet de la panoplie : on ne garde que son id (les objets sont déjà
+    // dans items ; garder les fiches multipliait la taille de items.json par 10).
+    const items = (set.items ?? []).map((entry) => (typeof entry === "number" ? entry : Number(entry?.id))).filter(Number.isFinite);
+    return { id: set.id, name: set.name?.fr ?? `Panoplie ${set.id}`, items, bonuses };
   }
 
   /** Rune de transcendance : une stat, une valeur fixe et un palier (Ta 40 / Pata 60 / Rata 80) tiré du nom. */
