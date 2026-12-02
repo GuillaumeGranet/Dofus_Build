@@ -1,0 +1,201 @@
+{
+  "source": "https://api.beta.dofusdb.fr",
+  "importedAt": "2026-12-02T11:54:56.025Z",
+  "icons": {
+    "neutre": "icons/neutre.png",
+    "terre": "icons/terre.png",
+    "feu": "icons/feu.png",
+    "eau": "icons/eau.png",
+    "air": "icons/air.png",
+    "multiElement": "icons/multiElement.png",
+    "puissance": "icons/puissance.png",
+    "critique": "icons/critique.png",
+    "soin": "icons/soin.png",
+    "erosion": "icons/erosion.png",
+    "dmgPoussee": "icons/dmgPoussee.png",
+    "attirer": "icons/attirer.png",
+    "bouclier": "icons/bouclier.png",
+    "po": "icons/po.png",
+    "pa": "icons/pa.png",
+    "pm": "icons/pm.png",
+    "renvoi": "icons/renvoi.png",
+    "fuite": "icons/fuite.png",
+    "resMultiElement": "icons/resMultiElement.png",
+    "teleporter": "icons/teleporter.png",
+    "piege": "icons/piege.png",
+    "dmgSort": "icons/dmgSort.png",
+    "seuil": "icons/seuil.png",
+    "invocation": "icons/invocation.png",
+    "pv": "icons/pv.png",
+    "tacle": "icons/tacle.png",
+    "retraitPA": "icons/retraitPA.png",
+    "esquivePA": "icons/esquivePA.png",
+    "retraitPM": "icons/retraitPM.png",
+    "esquivePM": "icons/esquivePM.png",
+    "initiative": "icons/initiative.png",
+    "pp": "icons/pp.png",
+    "pod": "icons/pod.png",
+    "dmgArme": "icons/dmgArme.png",
+    "dmgMelee": "icons/dmgMelee.png",
+    "dmgDistance": "icons/dmgDistance.png",
+    "resNeutre": "icons/resNeutre.png",
+    "resTerre": "icons/resTerre.png",
+    "resFeu": "icons/resFeu.png",
+    "resEau": "icons/resEau.png",
+    "resAir": "icons/resAir.png",
+    "resCrit": "icons/resCrit.png",
+    "resPoussee": "icons/resPoussee.png",
+    "resSort": "icons/resSort.png",
+    "resArme": "icons/resArme.png",
+    "resMelee": "icons/resMelee.png",
+    "resDistance": "icons/resDistance.png",
+    "dommagesCritiques": "icons/dommagesCritiques.png",
+    "dommages": "icons/dommages.png",
+    "puissancePiege": "icons/puissancePiege.png",
+    "dommagesFinaux": "icons/dommagesFinaux.png",
+    "resTous": "icons/resTous.png",
+    "fmFeu": "icons/fmFeu.png",
+    "fmEau": "icons/fmEau.png",
+    "fmAir": "icons/fmAir.png",
+    "fmTerre": "icons/fmTerre.png",
+    "sagesse": "icons/sagesse.png",
+    "tours": "icons/tours.png",
+    "dmgPiege": "icons/dmgPiege.png",
+    "zone_monocible": "icons/zone_monocible.png",
+    "zone_cercle": "icons/zone_cercle.png",
+    "zone_demiCercle": "icons/zone_demiCercle.png",
+    "zone_lignePerpendiculaire": "icons/zone_lignePerpendiculaire.png",
+    "zone_croix": "icons/zone_croix.png",
+    "zone_croixDiag": "icons/zone_croixDiag.png",
+    "zone_cone": "icons/zone_cone.png",
+    "zone_anneau": "icons/zone_anneau.png",
+    "zone_fork": "icons/zone_fork.png",
+    "zone_carre": "icons/zone_carre.png",
+    "zone_plus": "icons/zone_plus.png",
+    "zone_etoile": "icons/zone_etoile.png",
+    "zone_tShape": "icons/zone_tShape.png",
+    "zone_tous": "icons/zone_tous.png"
+  },
+  "breeds": [
+    {
+      "id": 21,
+      "name": "Bellaphone",
+      "sortIndex": 0,
+      "icon": "breeds/symbol_21.png"
+    },
+    {
+      "id": 8,
+      "name": "Iop",
+      "sortIndex": 1,
+      "icon": "breeds/symbol_8.png"
+    },
+    {
+      "id": 9,
+      "name": "Crâ",
+      "sortIndex": 2,
+      "icon": "breeds/symbol_9.png"
+    },
+    {
+      "id": 11,
+      "name": "Sacrieur",
+      "sortIndex": 3,
+      "icon": "breeds/symbol_11.png"
+    },
+    {
+      "id": 7,
+      "name": "Eniripsa",
+      "sortIndex": 4,
+      "icon": "breeds/symbol_7.png"
+    },
+    {
+      "id": 18,
+      "name": "Ouginak",
+      "sortIndex": 5,
+      "icon": "breeds/symbol_18.png"
+    },
+    {
+      "id": 1,
+      "name": "Féca",
+      "sortIndex": 6,
+      "icon": "breeds/symbol_1.png"
+    },
+    {
+      "id": 3,
+      "name": "Enutrof",
+      "sortIndex": 7,
+      "icon": "breeds/symbol_3.png"
+    },
+    {
+      "id": 4,
+      "name": "Sram",
+      "sortIndex": 8,
+      "icon": "breeds/symbol_4.png"
+    },
+    {
+      "id": 20,
+      "name": "Forgelance",
+      "sortIndex": 9,
+      "icon": "breeds/symbol_20.png"
+    },
+    {
+      "id": 14,
+      "name": "Zobal",
+      "sortIndex": 10,
+      "icon": "breeds/symbol_14.png"
+    },
+    {
+      "id": 12,
+      "name": "Pandawa",
+      "sortIndex": 11,
+      "icon": "breeds/symbol_12.png"
+    },
+    {
+      "id": 10,
+      "name": "Sadida",
+      "sortIndex": 12,
+      "icon": "breeds/symbol_10.png"
+    },
+    {
+      "id": 2,
+      "name": "Osamodas",
+      "sortIndex": 13,
+      "icon": "breeds/symbol_2.png"
+    },
+    {
+      "id": 15,
+      "name": "Steamer",
+      "sortIndex": 14,
+      "icon": "breeds/symbol_15.png"
+    },
+    {
+      "id": 17,
+      "name": "Huppermage",
+      "sortIndex": 15,
+      "icon": "breeds/symbol_17.png"
+    },
+    {
+      "id": 6,
+      "name": "Ecaflip",
+      "sortIndex": 16,
+      "icon": "breeds/symbol_6.png"
+    },
+    {
+      "id": 13,
+      "name": "Roublard",
+      "sortIndex": 17,
+      "icon": "breeds/symbol_13.png"
+    },
+    {
+      "id": 16,
+      "name": "Eliotrope",
+      "sortIndex": 18,
+      "icon": "breeds/symbol_16.png"
+    },
+    {
+      "id": 5,
+      "name": "Xélor",
+      "sortIndex": 19,
+      "icon": "breeds/symbol_5.png"
+    }
+  ]
+}

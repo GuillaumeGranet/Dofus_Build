@@ -1,0 +1,5 @@
+# Fins de ligne LF dans le dépôt (les fichiers du projet sont déjà en LF) ; Git gère la conversion sur Windows.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary

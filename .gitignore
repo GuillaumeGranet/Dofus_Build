@@ -1,0 +1,27 @@
+# Dépendances et builds
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Icônes d'objets et de sorts (~78 Mo) : utiles en dev, téléchargées par les scripts d'import.
+# L'app compilée les affiche depuis l'API DofusDB (src/assets.ts).
+public/items/
+public/spells/
+
+# Clés de signature des mises à jour : ne JAMAIS les publier
+*.key
+*.key.pub
+.tauri/
+
+# Environnement et éditeurs
+.env
+.env.*
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
