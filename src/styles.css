@@ -321,7 +321,7 @@ footer { margin: 8px 0 0; }
 .dropdown-list li[aria-selected="true"] { color: #69d6a5; font-weight: 700; }
 
 /* --- Classes --- */
-.breed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; padding-bottom: 28px; /* place pour l'infobulle de la dernière ligne */ }
+.breed-grid { display: grid; grid-template-columns: repeat(5, minmax(56px, 1fr)); gap: 10px; padding-bottom: 28px; /* place pour l'infobulle de la dernière ligne */ }
 .breed-tile { position: relative; display: flex; align-items: center; justify-content: center; padding: 6px; border: 2px solid transparent; border-radius: 10px; background: #10151f; cursor: pointer; }
 .breed-tile:hover, .breed-tile:focus-visible { border-color: #394355; background: #1b2130; outline: none; }
 .breed-tile.selected { border-color: #c9a6ff; background: #2b2340; }
@@ -733,3 +733,17 @@ button.item-card-set:hover { text-decoration: underline; }
 .app-update-actions { display: flex; gap: 8px; margin-top: 6px; }
 .app-update-actions button { padding: 6px 12px; border-radius: 8px; border: 1px solid #394355; background: transparent; color: #e8eaf0; font: inherit; font-size: 12.5px; cursor: pointer; }
 .app-update-actions button.primary { background: #42bd8a; border-color: #42bd8a; color: #10251c; font-weight: 700; }
+
+/* Aucun stuff enregistré : pages grisées, seul « + Nouveau » reste utilisable */
+.page-area.locked { opacity: 0.4; filter: grayscale(0.6); pointer-events: none; user-select: none; }
+.no-character-hint { margin: 0 0 12px; padding: 10px 14px; border: 1px solid #2f6b52; border-radius: 10px; background: #13261f; color: #cfe9dc; font-size: 14px; }
+.bar-btn:disabled, .tabs button:disabled { opacity: 0.45; cursor: not-allowed; }
+.bar-btn:disabled:hover { border-color: #394355; }
+.character-bar select:disabled { opacity: 0.6; cursor: not-allowed; }
+.bar-btn.highlight { border-color: #42bd8a; color: #69d6a5; }
+.bar-btn.primary { background: #42bd8a; border-color: #42bd8a; color: #10251c; }
+.bar-btn.primary:disabled { background: #1a202c; border-color: #394355; color: #dfe4ec; }
+/* Modale « Nouveau stuff » */
+.new-character .breed-grid { padding-bottom: 28px; }
+.new-character-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.new-character-actions .hint { margin-right: auto; }

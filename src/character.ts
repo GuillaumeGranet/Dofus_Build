@@ -140,6 +140,9 @@ export const ELEMENTS: { id: ElementId; label: string; stat: StatKey; damage: St
 const zeroBase = (): Record<BaseStatKey, string> =>
   Object.fromEntries(BASE_STAT_KEYS.map((k) => [k, "0"])) as Record<BaseStatKey, string>;
 
+/** Classe par défaut (Féca, id 1 dans DofusDB) : celle affichée tant qu'aucun stuff n'existe. */
+export const DEFAULT_BREED = 1;
+
 export const DEFAULT_CHARACTER: Character = {
   nom: "",
   niveau: String(200), // par défaut : aucun grade de sort n'est masqué
@@ -148,7 +151,7 @@ export const DEFAULT_CHARACTER: Character = {
   parchemins: zeroBase(),
   stuff: {},
   forgemagie: { pa: false, pm: false, po: false },
-  breed: 21,
+  breed: DEFAULT_BREED,
   activeBonuses: [],
   lineage: null,
   weaponMastery: "off",
@@ -191,7 +194,8 @@ export function normalizeNumberInput(value: string): string {
 // ---------------------------------------------------------------------------
 
 export type SavedCharacter = Character & { id: string };
-export type Roster = { activeId: string; characters: SavedCharacter[] };
+/** activeId null : aucun stuff enregistré (premier lancement, ou tous supprimés). */
+export type Roster = { activeId: string | null; characters: SavedCharacter[] };
 
 // Pas de crypto.randomUUID() : il exige un "contexte sécurisé" et je préfère ne pas dépendre
 // de l'origine utilisée par la webview. Pour un identifiant local, ceci suffit largement.
@@ -199,9 +203,22 @@ function newId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-export function createCharacter(): SavedCharacter {
-  return { id: newId(), ...DEFAULT_CHARACTER, base: zeroBase(), parchemins: zeroBase(), stuff: {}, forgemagie: { pa: false, pm: false, po: false } };
+/** Nouveau stuff vide, avec son nom et sa classe (choisis dans la modale « Nouveau »). */
+export function createCharacter(nom = "", breed = DEFAULT_BREED): SavedCharacter {
+  return {
+    id: newId(),
+    ...DEFAULT_CHARACTER,
+    nom,
+    breed,
+    base: zeroBase(),
+    parchemins: zeroBase(),
+    stuff: {},
+    forgemagie: { pa: false, pm: false, po: false },
+  };
 }
+
+/** Fiche affichée (grisée) quand aucun stuff n'existe : jamais enregistrée. */
+export const PLACEHOLDER_CHARACTER: SavedCharacter = { ...createCharacter(), id: "aucun-stuff" };
 
 const SLOT_IDS: SlotId[] = [
   "coiffe", "cape", "amulette", "arme", "anneau1", "anneau2", "ceinture", "bottes", "bouclier", "familier",
@@ -353,7 +370,8 @@ export function loadRoster(): Roster {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as { activeId?: unknown; characters?: unknown };
-      if (Array.isArray(parsed.characters) && parsed.characters.length > 0) {
+      // Liste enregistrée, même vide (l'utilisateur a supprimé tous ses stuffs) : on la reprend telle quelle
+      if (Array.isArray(parsed.characters)) {
         const characters: SavedCharacter[] = parsed.characters.map((c: unknown) => {
           const id = c && typeof c === "object" && typeof (c as { id?: unknown }).id === "string"
             ? (c as { id: string }).id
@@ -362,7 +380,7 @@ export function loadRoster(): Roster {
         });
         const activeId = characters.some((c) => c.id === parsed.activeId)
           ? (parsed.activeId as string)
-          : characters[0].id;
+          : (characters[0]?.id ?? null);
         return { activeId, characters };
       }
     }
@@ -372,7 +390,8 @@ export function loadRoster(): Roster {
   } catch {
     // Données illisibles : on repart d'une liste neuve.
   }
-  return singleRoster({ ...DEFAULT_CHARACTER });
+  // Premier lancement : aucun stuff (l'utilisateur en crée un avec « Nouveau »)
+  return { activeId: null, characters: [] };
 }
 
 export function saveRoster(roster: Roster): void {

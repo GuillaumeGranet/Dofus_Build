@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Character, Roster, STAT_LABELS, characterLevel, createCharacter, loadRoster, saveRoster } from "./character";
+import { Character, PLACEHOLDER_CHARACTER, Roster, STAT_LABELS, characterLevel, createCharacter, loadRoster, saveRoster } from "./character";
 import { activeBoostValues, baseBonusFor, bonusOptions, lineageBoostValues, weaponMastery } from "./bonus";
 import { CHAR, ItemsData, ItemsIndex, calcStats, computeStats, indexItems } from "./stuff";
 import CharacterBar from "./components/CharacterBar";
+import { NewCharacterModal } from "./components/BreedModal";
 import CharacterSheet from "./pages/CharacterSheet";
 import { ActiveBonusModal } from "./pages/StuffSheet";
 import DamageCalculator from "./pages/DamageCalculator";
@@ -16,7 +17,9 @@ import { checkAppUpdate } from "./appUpdate";
 type Page = "calcul" | "fiche";
 
 export default function App() {
-  const [page, setPage] = useState<Page>("calcul");
+  // Fiche perso au lancement : les dégâts n'ont d'intérêt qu'une fois le stuff préparé.
+  const [page, setPage] = useState<Page>("fiche");
+  const [newCharacterOpen, setNewCharacterOpen] = useState(false); // modale « Nouveau » (nom + classe)
   const [calcBonusOpen, setCalcBonusOpen] = useState(false); // modale « Bonus actifs » ouverte depuis la page Calcul
   // Toute la liste des persos vit ici : une seule source de vérité, sauvegardée à un seul endroit.
   const [roster, setRoster] = useState<Roster>(loadRoster);
@@ -58,8 +61,10 @@ export default function App() {
       .catch(() => setItemsState("error"));
   }, [dataVersion]);
 
-  // loadRoster garantit au moins un perso et un activeId valide.
-  const character = roster.characters.find((c) => c.id === roster.activeId) ?? roster.characters[0];
+  // Aucun stuff (premier lancement ou tous supprimés) : on affiche une fiche vide (Féca), grisée et non modifiable.
+  const activeCharacter = roster.characters.find((c) => c.id === roster.activeId) ?? null;
+  const noCharacter = activeCharacter === null;
+  const character = activeCharacter ?? PLACEHOLDER_CHARACTER;
 
   // Sorts de la classe du perso (+ sorts communs), chargés quand la classe change.
   const [spellSet, setSpellSet] = useState<SpellSet | null>(null);
@@ -99,6 +104,7 @@ export default function App() {
   );
 
   function patchCharacter(patch: Partial<Character>) {
+    if (noCharacter) return; // fiche d'attente : rien à enregistrer
     setRoster((prev) => ({
       ...prev,
       characters: prev.characters.map((c) => (c.id === prev.activeId ? { ...c, ...patch } : c)),
@@ -113,20 +119,20 @@ export default function App() {
     setRoster((prev) => ({ ...prev, activeId: id }));
   }
 
-  function addCharacter() {
-    const created = createCharacter();
+  function addCharacter(nom: string, breed: number) {
+    const created = createCharacter(nom, breed);
     setRoster((prev) => ({ activeId: created.id, characters: [...prev.characters, created] }));
     setPage("fiche"); // Un nouveau perso est vide : on ouvre directement sa fiche.
   }
 
   function deleteCharacter(id: string) {
     setRoster((prev) => {
-      const remaining = prev.characters.filter((c) => c.id !== id);
-      // On garde toujours au moins un perso pour que l'app ait une fiche active.
-      const characters = remaining.length > 0 ? remaining : [createCharacter()];
-      const activeId = characters.some((c) => c.id === prev.activeId) ? prev.activeId : characters[0].id;
+      const characters = prev.characters.filter((c) => c.id !== id);
+      // Plus aucun stuff : activeId null, l'app passe en fiche d'attente grisée.
+      const activeId = characters.some((c) => c.id === prev.activeId) ? prev.activeId : (characters[0]?.id ?? null);
       return { activeId, characters };
     });
+    if (roster.characters.every((c) => c.id === id)) setPage("fiche"); // dernier stuff supprimé : retour à la fiche
   }
 
   return (
@@ -144,21 +150,27 @@ export default function App() {
         <div className="topbar-controls">
           <CharacterBar
             characters={roster.characters}
-            activeId={character.id}
+            activeId={activeCharacter?.id ?? null}
             onSelect={selectCharacter}
-            onCreate={addCharacter}
+            onCreate={() => setNewCharacterOpen(true)}
             onDelete={deleteCharacter}
           />
           <nav className="tabs" role="tablist">
-            <button role="tab" aria-selected={page === "calcul"} onClick={() => setPage("calcul")}>Calcul</button>
-            <button role="tab" aria-selected={page === "fiche"} onClick={() => setPage("fiche")}>Fiche perso</button>
+            <button role="tab" aria-selected={page === "calcul"} disabled={noCharacter} onClick={() => setPage("calcul")}>Calcul</button>
+            <button role="tab" aria-selected={page === "fiche"} disabled={noCharacter} onClick={() => setPage("fiche")}>Fiche perso</button>
           </nav>
         </div>
       </header>
 
       {/* Zone des pages : prend toute la hauteur restante. Les deux pages restent montées
           (on cache juste l'inactive), sinon la page Calcul perdrait le sort sélectionné. */}
-      <div className="page-area">
+      {noCharacter && (
+        <p className="no-character-hint">
+          Aucun stuff enregistré. Clique sur <strong>+ Nouveau</strong> pour en créer un.
+        </p>
+      )}
+      {/* Sans stuff, les pages sont grisées et inertes (ni clic, ni clavier, ni focus) */}
+      <div className={`page-area${noCharacter ? " locked" : ""}`} {...(noCharacter ? { inert: "" } : {})}>
         <div hidden={page !== "calcul"} className="page">
           {currentSpellSet ? (
           <DamageCalculator
@@ -212,6 +224,8 @@ export default function App() {
           />
         </div>
       </div>
+
+      {newCharacterOpen && <NewCharacterModal onCreate={addCharacter} onClose={() => setNewCharacterOpen(false)} />}
 
       <footer>Calcul simplifié — résistances, critiques et bonus conditionnels non pris en compte.</footer>
     </main>
