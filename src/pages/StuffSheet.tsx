@@ -76,7 +76,7 @@ const BASE_LABELS: Record<BaseStatKey, string> = {
 };
 
 // Icône du site par caractéristique (mêmes icônes que dans les sorts) ; absente = pas d'icône.
-const CHAR_ICONS: Record<number, string> = {
+export const CHAR_ICONS: Record<number, string> = {
   [CHAR.PV]: "pv",
   [CHAR.INVOCATION]: "invocation",
   [CHAR.PA]: "pa",

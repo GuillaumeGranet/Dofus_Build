@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import AssetIcon from "./AssetIcon";
 import Modal from "./Modal";
 import { BREEDS } from "../spells";
+import { StuffFolder, folderPath } from "../character";
 
 /** Grille des classes (logo, nom au survol), 5 par ligne, triées par numéro de classe. */
 export function BreedGrid({ selected, onSelect }: { selected: number | null; onSelect: (breed: number) => void }) {
@@ -42,17 +43,38 @@ export function BreedModal({ breed, onSelect, onClose }: { breed: number; onSele
   );
 }
 
-/** Modale « Nouveau » : nom du stuff et classe, obligatoires tous les deux, avant de créer le perso. */
-export function NewCharacterModal({ onCreate, onClose }: { onCreate: (nom: string, breed: number) => void; onClose: () => void }) {
+/** Dossier choisi à la création : un dossier existant (null = racine) ou un nouveau dossier à créer. */
+export type NewStuffFolder = { id: string | null } | { newName: string };
+const NEW_FOLDER = "__nouveau__";
+
+/** Modale « Nouveau » : nom du stuff et classe (obligatoires), dossier de rangement, avant de créer le perso. */
+export function NewCharacterModal({
+  folders,
+  defaultFolderId,
+  onCreate,
+  onClose,
+}: {
+  folders: StuffFolder[];
+  defaultFolderId: string | null; // dossier ouvert dans « Mes stuffs »
+  onCreate: (nom: string, breed: number, folder: NewStuffFolder) => void;
+  onClose: () => void;
+}) {
   const [nom, setNom] = useState("");
   const [breed, setBreed] = useState<number | null>(null);
-  const ready = nom.trim() !== "" && breed !== null;
+  const [folderChoice, setFolderChoice] = useState(defaultFolderId ?? "");
+  const [newFolderName, setNewFolderName] = useState("");
+  const creatingFolder = folderChoice === NEW_FOLDER;
+  const ready = nom.trim() !== "" && breed !== null && (!creatingFolder || newFolderName.trim() !== "");
+  // Dossiers listés avec leur chemin complet (deux dossiers peuvent porter le même nom)
+  const folderOptions = folders
+    .map((f) => ({ id: f.id, label: folderPath(folders, f.id).map((p) => p.name || "Sans nom").join(" / ") }))
+    .sort((a, b) => a.label.localeCompare(b.label, "fr"));
   const breedName = BREEDS.find((b) => b.id === breed)?.name;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!ready || breed === null) return;
-    onCreate(nom.trim(), breed);
+    onCreate(nom.trim(), breed, creatingFolder ? { newName: newFolderName.trim() } : { id: folderChoice || null });
     onClose();
   }
 
@@ -67,8 +89,28 @@ export function NewCharacterModal({ onCreate, onClose }: { onCreate: (nom: strin
           <span>Classe{breedName ? ` : ${breedName}` : ""}</span>
           <BreedGrid selected={breed} onSelect={setBreed} />
         </div>
+        <div className="field-row">
+          <label className="field">
+            <span>Dossier</span>
+            <select value={folderChoice} onChange={(e) => setFolderChoice(e.target.value)}>
+              <option value="">Mes stuffs (aucun dossier)</option>
+              {folderOptions.map((f) => (
+                <option key={f.id} value={f.id}>{f.label}</option>
+              ))}
+              <option value={NEW_FOLDER}>+ Nouveau dossier…</option>
+            </select>
+          </label>
+          {creatingFolder && (
+            <label className="field">
+              <span>Nom du nouveau dossier</span>
+              <input value={newFolderName} maxLength={40} onChange={(e) => setNewFolderName(e.target.value)} />
+            </label>
+          )}
+        </div>
         <div className="new-character-actions">
-          <span className="hint">{ready ? "" : !nom.trim() ? "Donne un nom au stuff." : "Choisis une classe."}</span>
+          <span className="hint">
+            {ready ? "" : !nom.trim() ? "Donne un nom au stuff." : breed === null ? "Choisis une classe." : "Donne un nom au nouveau dossier."}
+          </span>
           <button type="button" className="bar-btn" onClick={onClose}>Annuler</button>
           <button type="submit" className="bar-btn primary" disabled={!ready}>Créer</button>
         </div>

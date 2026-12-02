@@ -747,3 +747,133 @@ button.item-card-set:hover { text-decoration: underline; }
 .new-character .breed-grid { padding-bottom: 28px; }
 .new-character-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .new-character-actions .hint { margin-right: auto; }
+
+/* ---------------- Mes stuffs ---------------- */
+/* Bouton du stuff actif (en-tête) : nom + dossier violet à la place de la flèche d'une liste */
+.stuff-picker { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 200px; max-width: 320px; padding: 6px 10px; border: 1px solid #394355; border-radius: 9px; background: #10151f; color: #f3f5f8; font: inherit; font-weight: 700; cursor: pointer; }
+.stuff-picker:hover, .stuff-picker.open { border-color: #a47be8; }
+.stuff-picker:disabled { opacity: 0.6; cursor: not-allowed; border-color: #394355; }
+.stuff-picker-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stuffs-page { min-height: 60vh; margin-inline: 112px; /* même marge des deux côtés : zone centrée, et place de la corbeille à droite */ }
+.stuffs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.stuffs-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 17px; font-weight: 700; }
+.crumb-wrap { display: inline-flex; align-items: center; gap: 4px; }
+.crumb-sep { color: #5d687c; }
+.crumb { padding: 4px 8px; border: 1px dashed transparent; border-radius: 8px; background: none; color: #a7b0c1; font: inherit; cursor: pointer; }
+.crumb:hover { color: #e8eaf0; }
+.crumb.current { color: #e8eaf0; cursor: default; }
+.stuffs-folders { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.stuffs-folders:not(:empty) { margin-bottom: 18px; }
+/* Cartes : colonnes d'au moins 220 px (4 par ligne dès ~1 000 px de large), la carte et son paperdoll s'adaptent */
+.stuffs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+.stuffs-empty { margin-top: 18px; }
+/* Dossier */
+.folder-tile { position: relative; width: 150px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border: 2px dashed transparent; border-radius: 14px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.folder-tile:hover { background: #1b2130; }
+.folder-open { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.folder-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 14px; }
+.folder-count { color: #8b96aa; font-size: 12px; }
+.folder-edit { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 7px; border: 1px solid #394355; background: #1a202c; color: #dfe4ec; cursor: pointer; opacity: 0; transition: opacity .1s; }
+.folder-tile:hover .folder-edit, .folder-edit:focus-visible { opacity: 1; }
+.folder-tile.back .folder-name { color: #a7b0c1; }
+.folder-back-glyph { position: relative; display: inline-flex; }
+.folder-back-arrow { position: absolute; left: 50%; top: 60%; transform: translate(-50%, -50%); font-size: 30px; color: #c9d1de; }
+/* Cible de dépôt survolée pendant un glisser-déposer */
+.folder-tile.drop-over, .crumb.drop-over { border-color: #a47be8; background: #2b2340; }
+.folder-glyph { position: relative; display: inline-block; flex: none; line-height: 0; }
+.folder-glyph svg { display: block; }
+.folder-glyph-icon { position: absolute; left: 50%; transform: translate(-50%, -50%); line-height: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.folder-glyph-icon .asset-icon, .folder-glyph-icon .game-icon { border-radius: 6px; }
+/* Carte d'un stuff : paperdoll en miniature */
+.stuff-card { container-type: inline-size; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #30394b; border-radius: 14px; background: #151b26; color: inherit; font: inherit; text-align: left; cursor: grab; }
+.stuff-card:hover { border-color: #46526a; }
+.stuff-card.active { border-color: #a47be8; box-shadow: 0 0 0 1px #a47be8; }
+.stuff-card:active { cursor: grabbing; }
+.stuff-card-head { display: flex; flex-direction: column; gap: 2px; }
+.stuff-card-head b { font-size: 15px; }
+/* Taille des cases calculée sur la largeur de la carte : 6 cases + 5 écarts = toute la largeur (48 px au plus) */
+.paperdoll.mini { --slot-gap: 5px; --slot: min(48px, calc((100cqw - 5 * var(--slot-gap)) / 6)); margin: 0 auto; pointer-events: none; }
+.paperdoll.mini .paperdoll-center .asset-icon { width: calc(var(--slot) * 2); height: calc(var(--slot) * 2); }
+.slot-tile.mini { cursor: inherit; padding: 3px; }
+.slot-tile.mini .asset-icon { max-width: 100%; max-height: 100%; }
+/* Modale dossier */
+.folder-form-top { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 8px; }
+.folder-form-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 150px; padding-top: 18px; }
+.folder-form-fields { flex: 1; min-width: 260px; }
+.color-wheel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.color-wheel-disk { position: relative; flex: none; border-radius: 50%; cursor: crosshair; touch-action: none; background: radial-gradient(circle closest-side, #fff, rgba(255, 255, 255, 0)), conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+.color-wheel-shade { position: absolute; inset: 0; border-radius: 50%; background: #000; pointer-events: none; }
+.color-wheel-cursor { position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #000a; transform: translate(-50%, -50%); pointer-events: none; }
+.color-wheel-brightness { display: flex; flex-direction: column; gap: 6px; min-width: 140px; font-size: 13px; color: #a7b0c1; }
+.color-wheel-brightness input { padding: 0; }
+.icon-picker { display: flex; flex-direction: column; gap: 6px; }
+.icon-picker-title { font-size: 12px; font-weight: 700; color: #8b96aa; text-transform: uppercase; letter-spacing: .04em; }
+.icon-picker-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.icon-pick { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; border: 2px solid transparent; border-radius: 8px; background: #10151f; cursor: pointer; }
+.icon-pick:hover { border-color: #394355; }
+.icon-pick.selected { border-color: #c9a6ff; background: #2b2340; }
+.icon-pick-none { font-size: 10px; color: #8b96aa; }
+.icon-pick:disabled { opacity: 0.3; cursor: not-allowed; }
+.icon-pick:disabled:hover { border-color: transparent; }
+.icon-count { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #2b2340; color: #c9a6ff; font-size: 12px; font-weight: 700; }
+/* Corbeille (glisser-déposer) : fixe à droite, centrée verticalement, hors de la zone des stuffs */
+.stuffs-trash { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); z-index: 50; width: 84px; height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 2px dashed #e03131; border-radius: 16px; background: #2a1215; color: #ff6b6b; font-size: 12px; font-weight: 700; animation: data-toast-in .15s ease-out; }
+.stuffs-trash.drop-over { background: #e03131; color: #fff; border-style: solid; transform: translateY(-50%) scale(1.06); }
+.stuffs-trash > * { pointer-events: none; }
+.stuff-card.dragging, .folder-tile.dragging { opacity: 0.45; }
+.folder-tile[draggable="true"] { cursor: grab; }
+.confirm-text { margin: 0 0 14px; line-height: 1.5; }
+
+/* ---------------- Fenêtres étroites (jusqu'à la largeur minimale de l'app, 420 px) ---------------- */
+.topbar-controls .bar-btn { white-space: nowrap; }
+@media (max-width: 1000px) {
+  /* Mes stuffs : plus de marges latérales ; la corbeille devient une barre flottante en bas de l'écran */
+  .stuffs-page { margin-inline: 0; }
+  .stuffs-trash { top: auto; bottom: 16px; right: auto; left: 50%; transform: translateX(-50%); width: min(320px, calc(100vw - 32px)); height: 60px; flex-direction: row; gap: 10px; }
+  .stuffs-trash.drop-over { transform: translateX(-50%) scale(1.04); }
+  .stuffs-trash svg { width: 28px; height: 28px; }
+}
+@media (max-width: 640px) {
+  /* En-tête : titre, puis stuff + boutons sur une ligne pleine largeur, puis les onglets pleine largeur */
+  .topbar { gap: 10px; }
+  .topbar-controls { width: 100%; }
+  .topbar-controls .character-bar { width: 100%; gap: 6px; }
+  .stuff-picker { flex: 1; min-width: 0; max-width: none; }
+  .topbar-controls .bar-btn { padding: 8px 10px; }
+  .topbar-controls .tabs { width: 100%; }
+  /* En-tête de section (Équipement) : titre et nom sur une ligne, date d'import en dessous */
+  .panel-head.centered-head { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; }
+  .centered-head .name-input { width: 100%; min-width: 0; }
+  .centered-head .head-end { grid-column: 1 / -1; justify-self: start; }
+  .stuffs-breadcrumb { font-size: 15px; }
+  .stuffs-folders { gap: 10px; }
+  .folder-tile { width: 120px; }
+  .folder-edit { opacity: 1; } /* pas de survol fiable sur petit écran : crayon toujours visible */
+  /* Choix d'objet : filtres au-dessus de la liste (et non plus à côté), cartes sur toute la largeur */
+  .picker-layout { grid-template-columns: minmax(0, 1fr); }
+  .picker-stats { position: static; }
+  .item-cards { grid-template-columns: minmax(0, 1fr); }
+  .picker-search { min-width: 0; }
+  /* Bonus actifs : la liste des bonus en haut, le panneau des bonus actifs en dessous (plus à côté) */
+  .bonus-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .bonus-main-col { padding: 12px; }
+  .bonus-active-panel { max-height: 34vh; border-left: 0; border-top: 1px solid #30394b; }
+  .bonus-custom-form { flex-wrap: wrap; }
+  .bonus-custom-form .dropdown { flex: 1 1 100%; }
+  .bonus-custom-form .bonus-custom-label { flex: 1; min-width: 0; }
+  /* Modales : un peu moins de marges autour, pour garder de la place au contenu */
+  .modal-backdrop { padding: 10px; }
+  .modal-body { padding: 12px; }
+  .modal-toolbar { margin: -12px -12px 12px; padding: 10px 12px; top: -12px; }
+}
+/* Recherche de stuffs (en-tête, à la place du bouton du stuff sur « Mes stuffs ») */
+.stuff-search { width: 320px; min-width: 0; padding: 8px 12px; border: 1px solid #a47be8; border-radius: 9px; background: #10151f; color: #f3f5f8; font: inherit; font-size: 14px; }
+.stuff-search:focus { outline: none; box-shadow: 0 0 0 2px #a47be840; }
+.stuffs-results { margin: 0; font-size: 17px; }
+.stuff-card-location { font-size: 12px; color: #c9a6ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .stuff-search { flex: 1; width: auto; }
+  /* Page Calcul : « Dernier patch » réduit à sa pastille (le texte reste en infobulle) */
+  .patch-toggle .patch-label { display: none; }
+  .patch-toggle { padding: 7px 10px; }
+}

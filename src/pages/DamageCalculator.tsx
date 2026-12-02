@@ -601,6 +601,7 @@ export default function DamageCalculator({
               tabIndex={mode === "sort" ? undefined : -1}
               aria-hidden={mode === "sort" ? undefined : true}
               aria-pressed={showLatest}
+              aria-label="Dernier patch" // nom accessible même quand le texte est masqué (fenêtre étroite)
               disabled={!hasPrevious}
               title={
                 hasPrevious
@@ -616,7 +617,7 @@ export default function DamageCalculator({
                 setLatestPatch((on) => !on);
               }}
             >
-              <span className="patch-dot" aria-hidden="true" /> Dernier patch
+              <span className="patch-dot" aria-hidden="true" /> <span className="patch-label">Dernier patch</span>
             </button>
           )}
           <button

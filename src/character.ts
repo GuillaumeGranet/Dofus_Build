@@ -193,9 +193,23 @@ export function normalizeNumberInput(value: string): string {
 // Plusieurs personnages
 // ---------------------------------------------------------------------------
 
-export type SavedCharacter = Character & { id: string };
+/** folderId : dossier de la page « Mes stuffs » (null = à la racine). */
+export type SavedCharacter = Character & { id: string; folderId: string | null };
+
+/** Icône posée sur un dossier : une icône de statistique (nom de l'icône du site) ou le logo d'une classe. */
+export type FolderIcon = { kind: "stat"; name: string } | { kind: "breed"; id: number };
+/**
+ * Dossier de la page « Mes stuffs ». Nom, couleur et icône peuvent être identiques entre deux dossiers :
+ * seul l'id les distingue. parentId null = à la racine (« Mes stuffs »).
+ */
+export type StuffFolder = { id: string; name: string; color: string; icons: FolderIcon[]; parentId: string | null };
+/** Nombre maximum d'icônes posées sur un dossier. */
+export const MAX_FOLDER_ICONS = 4;
+/** Couleur par défaut d'un dossier : le violet de l'app. */
+export const DEFAULT_FOLDER_COLOR = "#a47be8";
+
 /** activeId null : aucun stuff enregistré (premier lancement, ou tous supprimés). */
-export type Roster = { activeId: string | null; characters: SavedCharacter[] };
+export type Roster = { activeId: string | null; characters: SavedCharacter[]; folders: StuffFolder[] };
 
 // Pas de crypto.randomUUID() : il exige un "contexte sécurisé" et je préfère ne pas dépendre
 // de l'origine utilisée par la webview. Pour un identifiant local, ceci suffit largement.
@@ -204,9 +218,10 @@ function newId(): string {
 }
 
 /** Nouveau stuff vide, avec son nom et sa classe (choisis dans la modale « Nouveau »). */
-export function createCharacter(nom = "", breed = DEFAULT_BREED): SavedCharacter {
+export function createCharacter(nom = "", breed = DEFAULT_BREED, folderId: string | null = null): SavedCharacter {
   return {
     id: newId(),
+    folderId,
     ...DEFAULT_CHARACTER,
     nom,
     breed,
@@ -215,6 +230,63 @@ export function createCharacter(nom = "", breed = DEFAULT_BREED): SavedCharacter
     stuff: {},
     forgemagie: { pa: false, pm: false, po: false },
   };
+}
+
+/** Nouveau dossier (couleur de l'app, sans icône). */
+export function createFolder(name: string, parentId: string | null = null): StuffFolder {
+  return { id: newId(), name, color: DEFAULT_FOLDER_COLOR, icons: [], parentId };
+}
+
+function sanitizeFolders(raw: unknown): StuffFolder[] {
+  if (!Array.isArray(raw)) return [];
+  const folders: StuffFolder[] = [];
+  for (const f of raw) {
+    if (!f || typeof f !== "object") continue;
+    const d = f as Record<string, unknown>;
+    if (typeof d.id !== "string" || !d.id) continue;
+    // icons : liste (jusqu'à 4) ; icon : ancien format à une seule icône
+    const rawIcons: unknown[] = Array.isArray(d.icons) ? d.icons : d.icon ? [d.icon] : [];
+    const icons: FolderIcon[] = [];
+    for (const raw of rawIcons) {
+      const icon = raw as Record<string, unknown> | null;
+      if (icon?.kind === "stat" && typeof icon.name === "string") icons.push({ kind: "stat", name: icon.name });
+      else if (icon?.kind === "breed" && typeof icon.id === "number") icons.push({ kind: "breed", id: icon.id });
+    }
+    folders.push({
+      id: d.id,
+      name: typeof d.name === "string" ? d.name : "",
+      color: typeof d.color === "string" && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : DEFAULT_FOLDER_COLOR,
+      icons: icons.slice(0, MAX_FOLDER_ICONS),
+      parentId: typeof d.parentId === "string" ? d.parentId : null,
+    });
+  }
+  // Parent introuvable, ou boucle (A dans B dans A) : le dossier repasse à la racine
+  const ids = new Set(folders.map((f) => f.id));
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  for (const f of folders) {
+    if (f.parentId && !ids.has(f.parentId)) f.parentId = null;
+    const seen = new Set([f.id]);
+    for (let p = f.parentId; p; p = byId.get(p)?.parentId ?? null) {
+      if (seen.has(p)) {
+        f.parentId = null;
+        break;
+      }
+      seen.add(p);
+    }
+  }
+  return folders;
+}
+
+/** Chemin d'un dossier depuis la racine (« Dossier 1 / Dossier 2 »). */
+export function folderPath(folders: StuffFolder[], id: string | null): StuffFolder[] {
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const path: StuffFolder[] = [];
+  const seen = new Set<string>();
+  for (let f = id ? byId.get(id) : undefined; f && !seen.has(f.id); f = f.parentId ? byId.get(f.parentId) : undefined) {
+    seen.add(f.id);
+    path.unshift(f);
+  }
+  return path;
 }
 
 /** Fiche affichée (grisée) quand aucun stuff n'existe : jamais enregistrée. */
@@ -361,27 +433,30 @@ const LEGACY_KEY_V1 = "dofus-calc.character.v1";
 const STORAGE_KEY = "dofus-calc.roster.v2";
 
 function singleRoster(character: Character): Roster {
-  const saved = { id: newId(), ...character };
-  return { activeId: saved.id, characters: [saved] };
+  const saved = { id: newId(), folderId: null, ...character };
+  return { activeId: saved.id, characters: [saved], folders: [] };
 }
 
 export function loadRoster(): Roster {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as { activeId?: unknown; characters?: unknown };
+      const parsed = JSON.parse(raw) as { activeId?: unknown; characters?: unknown; folders?: unknown };
       // Liste enregistrée, même vide (l'utilisateur a supprimé tous ses stuffs) : on la reprend telle quelle
       if (Array.isArray(parsed.characters)) {
+        const folders = sanitizeFolders(parsed.folders);
+        const folderIds = new Set(folders.map((f) => f.id));
         const characters: SavedCharacter[] = parsed.characters.map((c: unknown) => {
-          const id = c && typeof c === "object" && typeof (c as { id?: unknown }).id === "string"
-            ? (c as { id: string }).id
-            : newId();
-          return { id, ...sanitizeCharacter(c) };
+          const data = (c && typeof c === "object" ? c : {}) as { id?: unknown; folderId?: unknown };
+          const id = typeof data.id === "string" ? data.id : newId();
+          // Dossier disparu : le stuff revient à la racine
+          const folderId = typeof data.folderId === "string" && folderIds.has(data.folderId) ? data.folderId : null;
+          return { id, folderId, ...sanitizeCharacter(c) };
         });
         const activeId = characters.some((c) => c.id === parsed.activeId)
           ? (parsed.activeId as string)
           : (characters[0]?.id ?? null);
-        return { activeId, characters };
+        return { activeId, characters, folders };
       }
     }
     // Migration : l'ancienne fiche unique devient le premier personnage.
@@ -391,7 +466,7 @@ export function loadRoster(): Roster {
     // Données illisibles : on repart d'une liste neuve.
   }
   // Premier lancement : aucun stuff (l'utilisateur en crée un avec « Nouveau »)
-  return { activeId: null, characters: [] };
+  return { activeId: null, characters: [], folders: [] };
 }
 
 export function saveRoster(roster: Roster): void {

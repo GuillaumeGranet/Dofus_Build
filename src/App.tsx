@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Character, PLACEHOLDER_CHARACTER, Roster, STAT_LABELS, characterLevel, createCharacter, loadRoster, saveRoster } from "./character";
+import { Character, PLACEHOLDER_CHARACTER, Roster, STAT_LABELS, characterLevel, createCharacter, createFolder, folderPath, loadRoster, saveRoster } from "./character";
 import { activeBoostValues, baseBonusFor, bonusOptions, lineageBoostValues, weaponMastery } from "./bonus";
 import { CHAR, ItemsData, ItemsIndex, calcStats, computeStats, indexItems } from "./stuff";
 import CharacterBar from "./components/CharacterBar";
-import { NewCharacterModal } from "./components/BreedModal";
+import { NewCharacterModal, type NewStuffFolder } from "./components/BreedModal";
+import type { FolderDraft } from "./components/Folders";
+import StuffsPage from "./pages/StuffsPage";
 import CharacterSheet from "./pages/CharacterSheet";
 import { ActiveBonusModal } from "./pages/StuffSheet";
 import DamageCalculator from "./pages/DamageCalculator";
@@ -14,12 +16,14 @@ import DataUpdateBadge from "./components/DataUpdateBadge";
 import AppUpdateToast from "./components/AppUpdateToast";
 import { checkAppUpdate } from "./appUpdate";
 
-type Page = "calcul" | "fiche";
+type Page = "calcul" | "fiche" | "stuffs";
 
 export default function App() {
   // Fiche perso au lancement : les dégâts n'ont d'intérêt qu'une fois le stuff préparé.
   const [page, setPage] = useState<Page>("fiche");
   const [newCharacterOpen, setNewCharacterOpen] = useState(false); // modale « Nouveau » (nom + classe)
+  const [stuffsFolderId, setStuffsFolderId] = useState<string | null>(null); // dossier ouvert dans « Mes stuffs »
+  const [stuffSearch, setStuffSearch] = useState(""); // recherche de stuffs (en-tête, sur « Mes stuffs »)
   const [calcBonusOpen, setCalcBonusOpen] = useState(false); // modale « Bonus actifs » ouverte depuis la page Calcul
   // Toute la liste des persos vit ici : une seule source de vérité, sauvegardée à un seul endroit.
   const [roster, setRoster] = useState<Roster>(loadRoster);
@@ -119,10 +123,45 @@ export default function App() {
     setRoster((prev) => ({ ...prev, activeId: id }));
   }
 
-  function addCharacter(nom: string, breed: number) {
-    const created = createCharacter(nom, breed);
-    setRoster((prev) => ({ activeId: created.id, characters: [...prev.characters, created] }));
+  function addCharacter(nom: string, breed: number, folder: NewStuffFolder) {
+    // Nouveau dossier demandé dans la modale : créé dans le dossier ouvert de « Mes stuffs »
+    const newFolder = "newName" in folder ? createFolder(folder.newName, stuffsFolderId) : null;
+    const created = createCharacter(nom, breed, newFolder ? newFolder.id : "id" in folder ? folder.id : null);
+    setRoster((prev) => ({
+      ...prev,
+      activeId: created.id,
+      characters: [...prev.characters, created],
+      folders: newFolder ? [...prev.folders, newFolder] : prev.folders,
+    }));
     setPage("fiche"); // Un nouveau perso est vide : on ouvre directement sa fiche.
+  }
+
+  // --- Dossiers de « Mes stuffs » ---
+  function moveStuff(id: string, folderId: string | null) {
+    setRoster((prev) => ({ ...prev, characters: prev.characters.map((c) => (c.id === id ? { ...c, folderId } : c)) }));
+  }
+  /** Déplace un dossier (avec son contenu) ; refusé s'il irait dans lui-même ou un de ses sous-dossiers. */
+  function moveFolder(id: string, parentId: string | null) {
+    setRoster((prev) => {
+      if (parentId && folderPath(prev.folders, parentId).some((f) => f.id === id)) return prev;
+      return { ...prev, folders: prev.folders.map((f) => (f.id === id ? { ...f, parentId } : f)) };
+    });
+  }
+  function addFolder(draft: FolderDraft, parentId: string | null) {
+    setRoster((prev) => ({ ...prev, folders: [...prev.folders, { ...createFolder(draft.name, parentId), color: draft.color, icons: draft.icons }] }));
+  }
+  function updateFolder(id: string, draft: FolderDraft) {
+    setRoster((prev) => ({ ...prev, folders: prev.folders.map((f) => (f.id === id ? { ...f, ...draft } : f)) }));
+  }
+  /** Suppression d'un dossier : ses stuffs et sous-dossiers remontent dans son dossier parent. */
+  function deleteFolder(id: string) {
+    const parentId = roster.folders.find((f) => f.id === id)?.parentId ?? null;
+    setRoster((prev) => ({
+      ...prev,
+      folders: prev.folders.filter((f) => f.id !== id).map((f) => (f.parentId === id ? { ...f, parentId } : f)),
+      characters: prev.characters.map((c) => (c.folderId === id ? { ...c, folderId: parentId } : c)),
+    }));
+    if (stuffsFolderId === id) setStuffsFolderId(parentId);
   }
 
   function deleteCharacter(id: string) {
@@ -130,7 +169,7 @@ export default function App() {
       const characters = prev.characters.filter((c) => c.id !== id);
       // Plus aucun stuff : activeId null, l'app passe en fiche d'attente grisée.
       const activeId = characters.some((c) => c.id === prev.activeId) ? prev.activeId : (characters[0]?.id ?? null);
-      return { activeId, characters };
+      return { ...prev, activeId, characters };
     });
     if (roster.characters.every((c) => c.id === id)) setPage("fiche"); // dernier stuff supprimé : retour à la fiche
   }
@@ -151,7 +190,10 @@ export default function App() {
           <CharacterBar
             characters={roster.characters}
             activeId={activeCharacter?.id ?? null}
-            onSelect={selectCharacter}
+            onOpenStuffs={() => setPage("stuffs")}
+            stuffsOpen={page === "stuffs"}
+            search={stuffSearch}
+            onSearch={setStuffSearch}
             onCreate={() => setNewCharacterOpen(true)}
             onDelete={deleteCharacter}
           />
@@ -209,6 +251,27 @@ export default function App() {
             />
           )}
         </div>
+        <div hidden={page !== "stuffs"} className="page">
+          <StuffsPage
+            characters={roster.characters}
+            folders={roster.folders}
+            activeId={activeCharacter?.id ?? null}
+            itemsIndex={itemsIndex}
+            currentFolderId={stuffsFolderId}
+            search={stuffSearch}
+            onNavigate={setStuffsFolderId}
+            onOpenStuff={(id) => {
+              selectCharacter(id);
+              setPage("fiche");
+            }}
+            onMoveStuff={moveStuff}
+            onMoveFolder={moveFolder}
+            onDeleteStuff={deleteCharacter}
+            onCreateFolder={addFolder}
+            onUpdateFolder={updateFolder}
+            onDeleteFolder={deleteFolder}
+          />
+        </div>
         {/* La fiche en mode stuff utilise toute la largeur ; en saisie manuelle elle reste centrée. */}
         <div hidden={page !== "fiche"} className={`page${character.mode === "manuel" ? " narrow-page" : ""}`}>
           <CharacterSheet
@@ -225,7 +288,7 @@ export default function App() {
         </div>
       </div>
 
-      {newCharacterOpen && <NewCharacterModal onCreate={addCharacter} onClose={() => setNewCharacterOpen(false)} />}
+      {newCharacterOpen && <NewCharacterModal folders={roster.folders} defaultFolderId={stuffsFolderId} onCreate={addCharacter} onClose={() => setNewCharacterOpen(false)} />}
 
       <footer>Calcul simplifié — résistances, critiques et bonus conditionnels non pris en compte.</footer>
     </main>
