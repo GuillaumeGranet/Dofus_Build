@@ -1,7 +1,7 @@
 {
   "name": "dofus-build",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,8 @@
     "tauri": "tauri",
     "import:spells": "node scripts/import-spells.mjs",
     "import:items": "node scripts/import-items.mjs",
-    "import": "npm run import:spells && npm run import:items"
+    "import": "npm run import:spells && npm run import:items",
+    "set-version": "node scripts/set-version.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
