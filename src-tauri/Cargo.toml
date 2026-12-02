@@ -1,6 +1,6 @@
 [package]
 name = "dofus_build"
-version = "0.1.2"
+version = "0.1.3"
 description = "Dofus Build : builder de personnage Dofus (stuff, stats, sorts, dégâts)"
 authors = ["You"]
 edition = "2021"

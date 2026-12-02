@@ -5,9 +5,9 @@
 #   git push origin v0.2.0
 # (la version du tag doit être celle de src-tauri/tauri.conf.json, de package.json et de src-tauri/Cargo.toml)
 #
-# Le job compile l'installateur Windows (NSIS), le signe avec la clé de mise à jour (secrets du dépôt) et crée une
-# release en brouillon avec l'installateur, sa signature et latest.json. Une fois le brouillon publié sur GitHub,
-# les apps installées proposent la mise à jour au lancement.
+# Le job compile l'installateur Windows (NSIS), le signe avec la clé de mise à jour (secrets du dépôt) et publie
+# directement la release avec l'installateur, sa signature et latest.json : les apps installées proposent la mise à
+# jour à leur lancement suivant. Les notes de version peuvent être modifiées ensuite sur GitHub.
 
 name: Release
 
@@ -52,6 +52,6 @@ jobs:
           tagName: v__VERSION__
           releaseName: Dofus Build v__VERSION__
           releaseBody: "Télécharge l'installateur (setup.exe) ci-dessous. Les versions déjà installées se mettent à jour toutes seules au lancement."
-          releaseDraft: true
+          releaseDraft: false # publiée directement (le brouillon de la v0.1.2 n'est jamais apparu sur GitHub)
           prerelease: false
           updaterJsonPreferNsis: true
