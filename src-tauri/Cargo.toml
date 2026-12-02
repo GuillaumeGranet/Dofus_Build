@@ -22,3 +22,5 @@ serde_json = "1"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+# Taille et position de la fenêtre retenues d'un lancement à l'autre
+tauri-plugin-window-state = "2"

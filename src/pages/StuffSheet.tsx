@@ -3,6 +3,8 @@ import AssetIcon from "../components/AssetIcon";
 import GameIcon from "../components/GameIcon";
 import Dropdown from "../components/Dropdown";
 import Modal from "../components/Modal";
+import { COMPACT_QUERY, useMediaQuery } from "../useMediaQuery";
+import { usePersistentState } from "../usePersistentState";
 import { CriteriaContext, describeCriteria, itemProblems, knownPart, parseCriteria } from "../criteria";
 import { BreedModal } from "../components/BreedModal";
 import BonusModal, { boostDetails, boostText } from "../components/BonusModal";
@@ -232,6 +234,16 @@ const BASE_DISPLAY_ORDER: BaseStatKey[] = ["vitalite", "force", "intelligence", 
 
 // Résumé des stats, disposé comme en jeu : grandes stats à gauche, puis blocs à deux colonnes et tableau
 // dommages / résistances. [caractéristique dommages, résistance fixe, résistance %] ; null = « - ».
+// Onglets des catégories de stats dans le choix d'objet (nom complet, et abrégé quand la place manque)
+const PICKER_TABS: { id: number; long: string; short: string }[] = [
+  { id: 2, long: "Principales", short: "Prin" },
+  { id: 3, long: "Secondaires", short: "Sec" },
+  { id: 4, long: "Dommages", short: "Dmg" },
+  { id: 5, long: "Résistances", short: "Res" },
+];
+
+// Fenêtre très étroite (app posée à côté du jeu) : résumé des stats réorganisé, sections secondaires repliables
+
 const GAME_HEXES: number[] = [CHAR.PV, CHAR.FORCE, CHAR.INTELLIGENCE, CHAR.CHANCE, CHAR.AGILITE, CHAR.SAGESSE];
 const GAME_BLOCKS: number[][] = [
   [CHAR.PA, CHAR.CRITIQUE, CHAR.PM, CHAR.PUISSANCE, CHAR.PO, CHAR.INVOCATION],
@@ -269,6 +281,10 @@ const EXOS: { id: Exo; label: string }[] = [
 ];
 
 export default function StuffSheet({ character, index, itemsState, stats, clamped, onPatch, modeToggle, nameField, levelField, bonusList, classPassives }: Props) {
+  const compact = useMediaQuery(COMPACT_QUERY);
+  // Volets de la fiche (ouverts par défaut, état retenu même après fermeture de l'app)
+  const [statsOpen, setStatsOpen] = usePersistentState("dofus-build.volet.caracteristiques", true);
+  const [summaryOpen, setSummaryOpen] = usePersistentState("dofus-build.volet.resume", true);
   const [selectedSlot, setSelectedSlot] = useState<SlotId | null>(null);
   const [openSetId, setOpenSetId] = useState<number | null>(null); // modale de panoplie (depuis la fiche d'un objet)
   const [picking, setPicking] = useState(false);
@@ -427,6 +443,66 @@ export default function StuffSheet({ character, index, itemsState, stats, clampe
     );
   }
 
+  // Résumé des stats : hexagones des caractéristiques et tableau dommages / résistances (deux dispositions)
+  const hexCell = (c: number) => (
+    <div key={c} className={`game-hex${total(c) === 0 ? " zero" : ""}`} title={label(c)}>
+      <span className="game-hex-icon">{CHAR_ICONS[c] ? <GameIcon name={CHAR_ICONS[c]} fallback="" size={26} /> : null}</span>
+      <b>{total(c).toLocaleString("fr-FR")}</b>
+    </div>
+  );
+  const damageTable = (
+    <table className="game-dmg">
+      <thead>
+        <tr>
+          <th />
+          <th>Dmg.</th>
+          <th>Rés.</th>
+          <th>Rés. %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {GAME_DAMAGE_ROWS.map((row) => {
+          const cell = (c: number | null, pct: boolean) => {
+            // Le nombre et l'unité dans deux zones de largeur fixe : les nombres (et les « - ») restent alignés
+            // dans chaque colonne, qu'il y ait un « % » ou non
+            if (c === null)
+              return (
+                <td className="muted">
+                  <span className="dmg-num">-</span>
+                  <span className="dmg-unit" />
+                </td>
+              );
+            const v = total(c);
+            const tip = c === FINAL_DAMAGE && !!stats.enemyDamageTaken;
+            return (
+              <td className={`${v === 0 ? "zero" : v < 0 ? "negative" : ""}${tip ? " has-tip" : ""}`}>
+                {tip && <FinalDamageTip total={v} enemy={stats.enemyDamageTaken} />}
+                <span className="dmg-num">{v}</span>
+                <span className="dmg-unit">{pct ? "%" : ""}</span>
+              </td>
+            );
+          };
+          return (
+            <tr key={row.label}>
+              <th scope="row">
+                {/* Icône et nom côte à côte : un nom trop long passe à la ligne à droite de l'icône, pas dessous */}
+                <span className="dmg-label">
+                  <span className="stat-icon">
+                    <GameIcon name={row.icon} fallback="" size={16} />
+                  </span>
+                  <span>{row.label}</span>
+                </span>
+              </th>
+              {cell(row.dmg, !!row.pct)}
+              {cell(row.res, false)}
+              {cell(row.resPct, true)}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+
   const selected = selectedSlot ? SLOTS.find((s) => s.id === selectedSlot)! : null;
   const equippedInSelected = selectedSlot ? character.stuff[selectedSlot] : undefined;
 
@@ -438,6 +514,8 @@ export default function StuffSheet({ character, index, itemsState, stats, clampe
           <h2>Caractéristiques</h2>
           {modeToggle}
         </div>
+        <details className="sheet-volet" open={statsOpen} onToggle={(e) => setStatsOpen(e.currentTarget.open)}>
+        <summary>Caractéristiques modifiables</summary>
         {/* Ligne d'outils sous le titre : la colonne est trop étroite pour tout mettre sur la ligne du titre */}
         <div className="head-actions stuff-tools">
             {levelField}
@@ -472,7 +550,7 @@ export default function StuffSheet({ character, index, itemsState, stats, clampe
             <tr>
               <th>Stat</th>
               <th title="Valeur investie avec les points du perso">Base</th>
-              <th title="0 à 100 ; ne consomme pas de points et ne compte pas pour les paliers">Parchemin</th>
+              <th className="col-parchemin" title="0 à 100 ; ne consomme pas de points et ne compte pas pour les paliers">Parchemin</th>
               <th>Équip.</th>
               <th>Total</th>
             </tr>
@@ -500,7 +578,7 @@ export default function StuffSheet({ character, index, itemsState, stats, clampe
                       onChange={(e) => setBase(stat, normalizeNumberInput(e.target.value))}
                     />
                   </td>
-                  <td>
+                  <td className="col-parchemin">
                     <input
                       className={`table-input${parcheminValid ? "" : " invalid"}`}
                       type="number" min="0" max="100" step="1" inputMode="numeric"
@@ -520,64 +598,43 @@ export default function StuffSheet({ character, index, itemsState, stats, clampe
         {clamped.length > 0 && (
           <p className="hint warning">Total négatif ramené à 0 pour le calcul de dégâts : {clamped.join(", ")}.</p>
         )}
+        </details>
 
-        {/* Résumé des stats, disposé comme en jeu */}
-        <div className="game-stats">
-          <div className="game-hexes">
-            {GAME_HEXES.map((c) => (
-              <div key={c} className={`game-hex${total(c) === 0 ? " zero" : ""}`} title={label(c)}>
-                <span className="game-hex-icon">{CHAR_ICONS[c] ? <GameIcon name={CHAR_ICONS[c]} fallback="" size={26} /> : null}</span>
-                <b>{total(c).toLocaleString("fr-FR")}</b>
-              </div>
-            ))}
+        <details className="sheet-volet" open={summaryOpen} onToggle={(e) => setSummaryOpen(e.currentTarget.open)}>
+        <summary>Résumé des statistiques</summary>
+
+        {/* Résumé des stats, disposé comme en jeu. Fenêtre très étroite : caractéristiques par 3, puis PA / PM / PO…,
+            puis deux volets repliables (stats secondaires ; dommages et résistances). */}
+        {compact ? (
+          <div className="game-stats compact">
+            <div className="game-hexes">{GAME_HEXES.map(hexCell)}</div>
+            <ul className="all-stats game-block game-block-main">{GAME_BLOCKS[0].map(statCell)}</ul>
+            <details className="stat-volet">
+              <summary>Stats secondaires</summary>
+              {GAME_BLOCKS.slice(1).map((block, i) => (
+                <ul key={i} className="all-stats game-block">
+                  {block.map(statCell)}
+                </ul>
+              ))}
+            </details>
+            <details className="stat-volet">
+              <summary>Dommages et résistances</summary>
+              {damageTable}
+            </details>
           </div>
+        ) : (
+        <div className="game-stats">
+          <div className="game-hexes">{GAME_HEXES.map(hexCell)}</div>
           <div className="game-main">
             {GAME_BLOCKS.map((block, i) => (
               <ul key={i} className="all-stats game-block">
                 {block.map(statCell)}
               </ul>
             ))}
-            <table className="game-dmg">
-              <thead>
-                <tr>
-                  <th />
-                  <th>Dmg.</th>
-                  <th>Rés.</th>
-                  <th>Rés. %</th>
-                </tr>
-              </thead>
-              <tbody>
-                {GAME_DAMAGE_ROWS.map((row) => {
-                  const cell = (c: number | null, pct: boolean) => {
-                    if (c === null) return <td className="muted">-</td>;
-                    const v = total(c);
-                    const tip = c === FINAL_DAMAGE && !!stats.enemyDamageTaken;
-                    return (
-                      <td className={`${v === 0 ? "zero" : v < 0 ? "negative" : ""}${tip ? " has-tip" : ""}`}>
-                        {tip && <FinalDamageTip total={v} enemy={stats.enemyDamageTaken} />}
-                        {v}
-                        {pct ? " %" : ""}
-                      </td>
-                    );
-                  };
-                  return (
-                    <tr key={row.label}>
-                      <th scope="row">
-                        <span className="stat-icon">
-                          <GameIcon name={row.icon} fallback="" size={16} />
-                        </span>
-                        {row.label}
-                      </th>
-                      {cell(row.dmg, !!row.pct)}
-                      {cell(row.res, false)}
-                      {cell(row.resPct, true)}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            {damageTable}
           </div>
         </div>
+        )}
         {/* Stats hors de la disposition du jeu, si non nulles (pièges, Puissance des armes…). Les Dommages fixes
             n'apparaissent pas : ils sont déjà répartis dans les dommages de chaque élément (comme en jeu). */}
         {(() => {
@@ -591,6 +648,7 @@ export default function StuffSheet({ character, index, itemsState, stats, clampe
             </div>
           ) : null;
         })()}
+        </details>
       </section>
 
       {/* ---------------- Colonne droite : équipement ---------------- */}
@@ -710,7 +768,10 @@ export default function StuffSheet({ character, index, itemsState, stats, clampe
             {stats.activeSets.filter((s) => s.bonus.length > 0).map(({ set, count, bonus }) => (
               <div key={set.id} className="set-card">
                 <div className="set-head">
-                  <b>{set.name}</b>
+                  {/* Comme sur les fiches d'objets : le nom ouvre la panoplie (ses objets, à équiper) */}
+                  <button type="button" className="link-btn set-link" onClick={() => setOpenSetId(set.id)} title="Voir les objets de la panoplie">
+                    {set.name}
+                  </button>
                   <span className="muted">
                     {count} / {set.items.length} objets
                   </span>
@@ -776,6 +837,9 @@ function ItemPicker({
   const filters = TYPE_FILTERS[kind] ?? [];
   const [categories, setCategories] = useState<Set<number>>(new Set()); // indices dans filters ; vide = toutes
   const [wanted, setWanted] = useState<Set<number>>(new Set()); // stats cochées : l'objet doit les avoir toutes
+  // Onglets des catégories de stats : tous fermés par défaut, état retenu. Format réduit : un seul ouvert à la fois.
+  const [openTabs, setOpenTabs] = usePersistentState<number[]>("dofus-build.choix-objet.onglets", []);
+  const compactPicker = useMediaQuery(COMPACT_QUERY);
   const [itemFavorites, setItemFavorites] = useState<number[]>(() => loadFavorites(ITEM_FAVORITES_KEY));
   function toggleItemFavorite(id: number) {
     const next = toggled(itemFavorites, id);
@@ -816,13 +880,17 @@ function ItemPicker({
     }
     const groups = new Map<number, number[]>();
     for (const c of ids) {
-      const category = index.data.characteristics[c]?.categoryId ?? 0;
+      const raw = index.data.characteristics[c]?.categoryId ?? 0;
+      // 4 onglets seulement : une stat sans catégorie connue est rangée avec les secondaires
+      const category = PICKER_TABS.some((t) => t.id === raw) ? raw : 3;
       groups.set(category, [...(groups.get(category) ?? []), c]);
     }
     const order = (c: number) => index.data.characteristics[c]?.order ?? 999;
-    return [...groups.entries()]
-      .sort(([a], [b]) => (CATEGORY_LABELS[a] ? a : 99) - (CATEGORY_LABELS[b] ? b : 99))
-      .map(([category, stats]) => ({ name: CATEGORY_LABELS[category] ?? "Autres", stats: stats.sort((a, b) => order(a) - order(b)) }));
+    return PICKER_TABS.filter((t) => groups.has(t.id)).map((t) => ({
+      id: t.id,
+      name: CATEGORY_LABELS[t.id] ?? t.long,
+      stats: groups.get(t.id)!.sort((a, b) => order(a) - order(b)),
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, kind]);
 
@@ -937,9 +1005,40 @@ function ItemPicker({
               </button>
             )}
           </div>
-          {statGroups.map((group) => (
-            <div key={group.name} className="picker-stats-group">
-              <h5>{group.name}</h5>
+          {/* Une ligne de 4 onglets (noms abrégés quand la place manque). Grande fenêtre : chaque onglet s'ouvre
+              indépendamment, les catégories ouvertes séparées par un trait ; format réduit : un seul à la fois. */}
+          <div className="stat-tabs" role="group" aria-label="Catégories de stats">
+            {statGroups.map((group) => {
+              const tab = PICKER_TABS.find((t) => t.id === group.id)!;
+              const open = compactPicker ? openTabs[0] === group.id : openTabs.includes(group.id);
+              const selected = group.stats.filter((c) => wanted.has(c)).length;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  className={`stat-tab${open ? " open" : ""}`}
+                  aria-pressed={open}
+                  title={`${group.name}${selected ? ` (${selected} cochée${selected > 1 ? "s" : ""})` : ""}`}
+                  onClick={() =>
+                    setOpenTabs((prev) =>
+                      compactPicker
+                        ? prev[0] === group.id ? [] : [group.id]
+                        : prev.includes(group.id) ? prev.filter((id) => id !== group.id) : [...prev, group.id],
+                    )
+                  }
+                >
+                  <span className="tab-long">{tab.long}</span>
+                  <span className="tab-short">{tab.short}</span>
+                  {selected > 0 && <span className="stat-tab-count">{selected}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {statGroups
+            .filter((group) => (compactPicker ? openTabs[0] === group.id : openTabs.includes(group.id)))
+            .map((group, i) => (
+            <div key={group.id} className="picker-stats-group">
+              {i > 0 && <hr className="stat-sep" />}
               <div className="stat-chips">
                 {group.stats.map((c) => {
                   const name = label(c);

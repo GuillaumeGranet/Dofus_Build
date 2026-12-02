@@ -1,6 +1,10 @@
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Taille, position et état agrandi de la fenêtre : enregistrés à la fermeture, rétablis au lancement suivant
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_window_state::Builder::default().build());
+    builder
         .setup(|app| {
             // Mise à jour de l'app : vérifie latest.json sur GitHub (voir plugins.updater dans tauri.conf.json),
             // puis process permet de relancer l'app une fois la nouvelle version installée.

@@ -13,13 +13,14 @@
     "windows": [
       {
         "title": "Dofus Build",
-        "width": 1280,
-        "height": 860,
-        "minWidth": 420,
-        "minHeight": 620,
+        "width": 300,
+        "height": 500,
+        "minWidth": 300,
+        "minHeight": 300,
         "resizable": true,
-        "maximized": true,
-        "dragDropEnabled": false
+        "maximized": false,
+        "dragDropEnabled": false,
+        "decorations": false
       }
     ],
     "security": {

@@ -73,22 +73,27 @@ type Props = {
   critBonus?: number; // Critique de l'équipement (mode stuff) : taux réel affiché entre parenthèses
   hp?: HpValues; // PV choisis sur les jauges : montants réels des effets qui dépendent des PV
   controls?: ReactNode; // affiché avant les effets (ex. choix de l'élément variable)
+  eye?: ReactNode; // œil (affichage complet / essentiel), au centre de l'en-tête
+  details?: boolean; // false : infos du sort masquées, description en infobulle sur l'icône
   children?: ReactNode; // affiché après les effets
 };
 
 /** Fiche du sort sélectionné, à la manière de DofusDB, avec les dégâts calculés sous chaque effet. */
-export default function SpellDetail({ spell, level, onSelectLevel, playerLevel, maxHp, computed, critBonus, hp, controls, children, showUpdates = true }: Props) {
+export default function SpellDetail({ spell, level, onSelectLevel, playerLevel, maxHp, computed, critBonus, hp, controls, eye, details = true, children, showUpdates = true }: Props) {
   const noDamage = !!level && level.normal.length === 0 && level.crit.length === 0;
   const cumulative = linesAreCumulative(spell); // lignes cumulées (Total) seulement pour certains sorts
   return (
     <div className="spell-detail">
-      <div className="spell-detail-head">
+      <div className={`spell-detail-head${eye ? " with-eye" : ""}`}>
         {/* key : l'état « image en échec » ne doit pas passer d'un sort à l'autre */}
-        <span className="detail-icon">
+        <span className={`detail-icon${!details && spell.description ? " has-desc-tip" : ""}`} tabIndex={!details && spell.description ? 0 : undefined}>
           <SpellIcon key={spell.id} spell={spell} size={40} />
           {showUpdates && spellUpdated(spell) && <span className="update-dot" title="Mis à jour lors du dernier patch" />}
+          {/* Détails masqués : la description s'affiche au survol de l'icône */}
+          {!details && spell.description && <span className="desc-tip" role="tooltip">{spell.description}</span>}
         </span>
         <strong className="spell-detail-name">{spell.name}</strong>
+        {eye}
         <div className="level-picker" role="group" aria-label="Niveau du sort">
           <span>Niveau</span>
           {spell.levels.map((l) => (
@@ -109,6 +114,7 @@ export default function SpellDetail({ spell, level, onSelectLevel, playerLevel, 
 
       {level && (
         <>
+          {details && (
           <ul className="spell-info">
             {/* Icône après la valeur, comme sur DofusDB ; le mot « PA » revient si l'icône manque. */}
             <li>
@@ -133,13 +139,14 @@ export default function SpellDetail({ spell, level, onSelectLevel, playerLevel, 
               </li>
             ))}
           </ul>
+          )}
           {playerLevel !== undefined && level.minPlayerLevel > playerLevel && (
             <p className="hint level-warning">
               Ce grade demande le niveau {level.minPlayerLevel} : ton perso est niveau {playerLevel}.
             </p>
           )}
           {controls}
-          {spell.description && <p className="spell-description">{spell.description}</p>}
+          {details && spell.description && <p className="spell-description">{spell.description}</p>}
           <EffectList title="Effets" lines={level.normal} entries={level.effects} computed={computed?.normal} playerLevel={playerLevel} maxHp={maxHp} hp={hp} showTotal={cumulative} spellId={spell.id} />
           <EffectList title="Effets critiques" lines={level.crit} entries={level.critEffects} computed={computed?.crit} playerLevel={playerLevel} maxHp={maxHp} hp={hp} showTotal={cumulative} spellId={spell.id} />
           {noDamage && !level.effects?.some((e) => e.type === "other" && hpEffectKind(e.text)) && (

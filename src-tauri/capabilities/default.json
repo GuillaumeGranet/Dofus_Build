@@ -1,7 +1,21 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Droits de la fenêtre principale : fonctions de base, mise à jour de l'app et redémarrage après installation.",
-  "windows": ["main"],
-  "permissions": ["core:default", "updater:default", "process:default"]
+  "description": "Droits de la fenêtre principale : fonctions de base, barre de titre de l'app (déplacer, réduire, agrandir, fermer), épingle (premier plan et taille), mise à jour de l'app et redémarrage.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-maximize",
+    "core:window:allow-unmaximize",
+    "core:window:allow-close",
+    "core:window:allow-set-size",
+    "core:window:allow-set-always-on-top",
+    "updater:default",
+    "process:default"
+  ]
 }

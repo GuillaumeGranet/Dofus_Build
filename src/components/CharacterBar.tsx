@@ -50,7 +50,9 @@ export default function CharacterBar({ characters, activeId, onOpenStuffs, stuff
         <MiniFolder size={22} />
       </button>
       )}
-      <button type="button" className={`bar-btn${empty ? " highlight" : ""}`} onClick={onCreate}>+ Nouveau</button>
+      <button type="button" className={`bar-btn${empty ? " highlight" : ""}`} onClick={onCreate} title="Nouveau stuff" aria-label="Nouveau stuff">
+        +<span className="btn-label"> Nouveau</span>
+      </button>
       {confirmDelete && active ? (
         <>
           <button type="button" className="bar-btn danger" onClick={() => onDelete(active.id)}>
@@ -59,7 +61,13 @@ export default function CharacterBar({ characters, activeId, onOpenStuffs, stuff
           <button type="button" className="bar-btn" onClick={() => setConfirmDelete(false)}>Annuler</button>
         </>
       ) : (
-        <button type="button" className="bar-btn" disabled={empty} onClick={() => setConfirmDelete(true)}>Supprimer</button>
+        <button type="button" className="bar-btn" disabled={empty} onClick={() => setConfirmDelete(true)} title="Supprimer ce stuff" aria-label="Supprimer ce stuff">
+          {/* Fenêtre très étroite : seule l'icône de corbeille reste (texte masqué en CSS) */}
+          <svg className="btn-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 5h12l-1 12.2A2 2 0 0 1 15 22H9a2 2 0 0 1-2-1.8L6 8Z" fill="currentColor" />
+          </svg>
+          <span className="btn-label">Supprimer</span>
+        </button>
       )}
     </div>
   );

@@ -6,6 +6,8 @@ import GameIcon from "../components/GameIcon";
 import type { Item } from "../stuff";
 import FinalDamageTip from "../components/FinalDamageTip";
 import SpellBrowser from "../components/SpellBrowser";
+import EyeToggle from "../components/EyeToggle";
+import { usePersistentState } from "../usePersistentState";
 import SpellDetail, { CritReal, EffectList, WeaponEffects } from "../components/SpellDetail";
 import { Character, EquippedItem, WeaponFm, WeaponMasteryMode, ELEMENTS, ElementId, STAT_LABELS, StatKey, characterLevel, parseNonNegativeInt } from "../character";
 import { DamageLine, HP_KIND_LABELS, HpKind, hpEffectKind, Spell, SpellLevel, SpellSet, VariableElement, VARIABLE_ELEMENT_LABELS, breedName, findCounterpart, hasDamage, isVariableElement, linesAreCumulative } from "../spells";
@@ -271,6 +273,8 @@ export default function DamageCalculator({
   // null = premier sort qui fait des dégâts (pas une invocation, par exemple)
   const [spellId, setSpellId] = useState<number | null>(null);
   const [latestPatch, setLatestPatch] = useState(true);
+  // Œil : affichage complet (true) ou essentiel ; retenu même après fermeture de l'app, pour tous les formats
+  const [details, setDetails] = usePersistentState("dofus-build.degats.details", true);
   // Grade choisi à la main ; null = on suit la présélection d'après le niveau du perso.
   const [levelOverride, setLevelOverride] = useState<number | null>(null);
   // Choix manuel de l'élément variable ; null = on suit la suggestion tirée de la fiche.
@@ -550,6 +554,8 @@ export default function DamageCalculator({
   const afterEffects = (
     <div className="calc-footer">
       {error && <p className="error" role="alert">{error}</p>}
+      {/* Œil fermé : ni stats utilisées ni formules (affichage essentiel) */}
+      {details && (<>
       {hasExcluded && mode === "sort" && spell && linesAreCumulative(spell) && <p className="hint">Les lignes grisées (effet sur plusieurs tours ou aléatoire) ne sont pas comptées dans le total.</p>}
       <div className="used-stats">
         <span>Depuis ta fiche :</span>
@@ -582,8 +588,10 @@ export default function DamageCalculator({
         Soins : ⌊ (base × (1 + caractéristique / 100) + Soins) × (1 + Soins finaux % / 100) ⌋
       </p>
         )}
+      </>)}
     </div>
   );
+  const eye = <EyeToggle on={details} onToggle={() => setDetails((d) => !d)} />;
 
   return (
     // Un seul formulaire pour les deux colonnes : en mode Manuel, Entrée ou le bouton lancent le calcul.
@@ -730,13 +738,14 @@ export default function DamageCalculator({
       <section className="panel calc-right">
         {mode === "arme" ? (
           <div className="spell-detail">
-            <div className="spell-detail-head">
+            <div className="spell-detail-head with-eye">
               {weapon && (
                 <span className="detail-icon">
                   <AssetIcon path={weapon.icon} name={weapon.name} size={40} />
                 </span>
               )}
               <strong className="spell-detail-name">{weapon ? weapon.name : "Aucune arme"}</strong>
+              {eye}
             </div>
             {weapon && weaponData && weaponData.normal.length > 0 ? (
               <>
@@ -761,12 +770,14 @@ export default function DamageCalculator({
             computed={computed}
             critBonus={critBonus}
             hp={hp}
+            eye={eye}
+            details={details}
             controls={
               <>
                 {rangeControls}
                 {variableControls}
                 {hpControls}
-                {bonus.details.length > 0 && (
+                {details && bonus.details.length > 0 && (
                   <p className="hint base-bonus-note">
                     Bases augmentées par les bonus actifs : {bonus.details.join(", ")}.{" "}
                     <button type="button" className="link-btn" onClick={onOpenBonuses}>
@@ -781,8 +792,9 @@ export default function DamageCalculator({
           </SpellDetail>
         ) : (
           <div className="spell-detail">
-            <div className="spell-detail-head">
+            <div className="spell-detail-head with-eye">
               <strong className="spell-detail-name">Sort manuel</strong>
+              {eye}
             </div>
             {results && manualLines ? (
               <>

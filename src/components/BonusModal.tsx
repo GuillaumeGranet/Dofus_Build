@@ -156,7 +156,7 @@ export default function BonusModal({
                         </span>
                         {baseBonusOf(option.boost) ? (
                           <span className="bonus-note">
-                            Ajouté aux {baseBonusOf(option.boost)!.kind === "heal" ? "soins" : "dégâts"} de base du sort (page Calcul)
+                            Ajouté aux {baseBonusOf(option.boost)!.kind === "heal" ? "soins" : "dégâts"} de base du sort (page Dégâts)
                           </span>
                         ) : enemyDamageTaken(option.boost) !== null ? (
                           <span className="bonus-note">Dommages subis par l'ennemi : ajoutés à tes dommages finaux</span>

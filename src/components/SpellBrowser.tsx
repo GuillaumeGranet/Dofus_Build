@@ -1,5 +1,6 @@
 import { KeyboardEvent, useState } from "react";
 import SpellIcon from "./SpellIcon";
+import { usePersistentState } from "../usePersistentState";
 import {
   LINEAGE_ICON_OFFSET,
   SPELL_GROUP_LABELS,
@@ -69,6 +70,8 @@ export default function SpellBrowser({ spells, selectedId, onSelect, showUpdates
   const updated = (spell: Spell) => showUpdates && spellUpdated(spell);
   const variantChanged = (column: Spell[]) => showUpdates && column.some((sp) => sp.variantChanged);
   const [query, setQuery] = useState("");
+  // Sections repliées (clic sur leur titre), retenues même après fermeture de l'app
+  const [collapsed, setCollapsed] = usePersistentState<Record<string, boolean>>("dofus-build.sections-sorts", {});
 
   const q = normalizeSearch(query);
   const matches = (spell: Spell) => !q || normalizeSearch(spell.name).includes(q);
@@ -103,26 +106,47 @@ export default function SpellBrowser({ spells, selectedId, onSelect, showUpdates
       {sections.length === 0 && <p className="spell-empty">Aucun sort ne correspond à « {query} ».</p>}
       {sections.map((section) => (
         <section key={section.group} className="spell-section">
-          <h3 className="spell-section-title">{SPELL_GROUP_LABELS[section.group]}</h3>
+          <h3 className="spell-section-title">
+            {/* Le titre replie / déplie la section, sans changer son apparence */}
+            <button
+              type="button"
+              className="section-toggle"
+              aria-expanded={!collapsed[section.group]}
+              title={collapsed[section.group] ? "Afficher ces sorts" : "Masquer ces sorts"}
+              onClick={() => setCollapsed((c) => ({ ...c, [section.group]: !c[section.group] }))}
+            >
+              {SPELL_GROUP_LABELS[section.group]}
+            </button>
+          </h3>
+          {!collapsed[section.group] && (
           <div className="spell-grid" role="listbox" aria-label={SPELL_GROUP_LABELS[section.group]}>
-            {section.columns.map((column) => (
-              // Un sort et sa variante s'empilent ; un groupe plus grand (ex. 6 invocations) s'affiche en ligne.
-              <div
-                key={column[0].variantId}
-                className={`variant-col${column.length > 2 ? " horizontal" : ""}${variantChanged(column) ? " changed" : ""}`}
-                title={variantChanged(column) ? `Couple de variantes mis à jour le ${formatDate(column[0].variantUpdatedAt)}` : undefined}
-              >
-                {column.some((sp) => sp.lineageAura)
-                  ? lineagePairs(column).map(([top, bottom], i) => (
-                      <div key={top?.id ?? bottom?.id ?? i} className="lineage-pair">
-                        {top ? tile(top) : <span className="spell-tile-empty" />}
-                        {bottom ? tile(bottom) : <span className="spell-tile-empty" />}
-                      </div>
-                    ))
-                  : column.map(tile)}
-              </div>
-            ))}
+            {section.columns.map((column) =>
+              // Groupe avec des Bellauras : chaque paire (sort de lignée + Bellaura) devient une colonne à part, avec le
+              // même écart que les autres colonnes, pour rester alignée sur la grille des sorts
+              column.some((sp) => sp.lineageAura) ? (
+                lineagePairs(column).map(([top, bottom], i) => (
+                  <div
+                    key={top?.id ?? bottom?.id ?? i}
+                    className={`variant-col lineage-col${variantChanged(column) ? " changed" : ""}`}
+                    title={variantChanged(column) ? `Couple de variantes mis à jour le ${formatDate(column[0].variantUpdatedAt)}` : undefined}
+                  >
+                    {top ? tile(top) : <span className="spell-tile-empty" />}
+                    {bottom ? tile(bottom) : <span className="spell-tile-empty" />}
+                  </div>
+                ))
+              ) : (
+                // Un sort et sa variante s'empilent ; un groupe plus grand (ex. 6 invocations) s'affiche en ligne.
+                <div
+                  key={column[0].variantId}
+                  className={`variant-col${column.length > 2 ? " horizontal" : ""}${variantChanged(column) ? " changed" : ""}`}
+                  title={variantChanged(column) ? `Couple de variantes mis à jour le ${formatDate(column[0].variantUpdatedAt)}` : undefined}
+                >
+                  {column.map(tile)}
+                </div>
+              ),
+            )}
           </div>
+          )}
         </section>
       ))}
     </div>

@@ -14,6 +14,10 @@ import { onDataChanged, readDataFile } from "./dataStore";
 import { runDataUpdate } from "./dataUpdate";
 import DataUpdateBadge from "./components/DataUpdateBadge";
 import AppUpdateToast from "./components/AppUpdateToast";
+import AlwaysOnTopButton from "./components/AlwaysOnTopButton";
+import CompactHeader from "./components/CompactHeader";
+import TitleBar from "./components/TitleBar";
+import { COMPACT_QUERY, useMediaQuery } from "./useMediaQuery";
 import { checkAppUpdate } from "./appUpdate";
 
 type Page = "calcul" | "fiche" | "stuffs";
@@ -21,6 +25,7 @@ type Page = "calcul" | "fiche" | "stuffs";
 export default function App() {
   // Fiche perso au lancement : les dégâts n'ont d'intérêt qu'une fois le stuff préparé.
   const [page, setPage] = useState<Page>("fiche");
+  const compact = useMediaQuery(COMPACT_QUERY); // format réduit : en-tête avec menu burger
   const [newCharacterOpen, setNewCharacterOpen] = useState(false); // modale « Nouveau » (nom + classe)
   const [stuffsFolderId, setStuffsFolderId] = useState<string | null>(null); // dossier ouvert dans « Mes stuffs »
   const [stuffSearch, setStuffSearch] = useState(""); // recherche de stuffs (en-tête, sur « Mes stuffs »)
@@ -176,11 +181,24 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      <TitleBar />
       <div className="toast-stack">
         <AppUpdateToast />
         <DataUpdateBadge />
       </div>
       {/* En-tête compact sur une ligne : titre à gauche, perso et onglets à droite. */}
+      {compact ? (
+        <CompactHeader
+          characters={roster.characters}
+          activeId={activeCharacter?.id ?? null}
+          page={page}
+          onPage={setPage}
+          onCreate={() => setNewCharacterOpen(true)}
+          onDelete={deleteCharacter}
+          search={stuffSearch}
+          onSearch={setStuffSearch}
+        />
+      ) : (
       <header className="topbar">
         <div className="brand">
           <h1>Dofus Build</h1>
@@ -198,11 +216,13 @@ export default function App() {
             onDelete={deleteCharacter}
           />
           <nav className="tabs" role="tablist">
-            <button role="tab" aria-selected={page === "calcul"} disabled={noCharacter} onClick={() => setPage("calcul")}>Calcul</button>
+            <button role="tab" aria-selected={page === "calcul"} disabled={noCharacter} onClick={() => setPage("calcul")}>Dégâts</button>
             <button role="tab" aria-selected={page === "fiche"} disabled={noCharacter} onClick={() => setPage("fiche")}>Fiche perso</button>
           </nav>
+          <AlwaysOnTopButton />
         </div>
       </header>
+      )}
 
       {/* Zone des pages : prend toute la hauteur restante. Les deux pages restent montées
           (on cache juste l'inactive), sinon la page Calcul perdrait le sort sélectionné. */}
